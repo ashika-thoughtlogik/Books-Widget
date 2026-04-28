@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Books</title>
+<script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js"></script>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#f4f6f9;
+}
+
+.popup-overlay {
+  display: none;
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background: rgba(0,0,0,0.5);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+.topbar {
+  background:#4f46e5;
+  color:#fff;
+  padding:18px 25px;
+  font-size:18px;
+}
+
+.wrapper {
+  width:90%;
+  max-width:1000px;
+  margin:30px auto;
+  background:#fff;
+  padding:25px;
+  border-radius:10px;
+  box-shadow:0 5px 20px rgba(0,0,0,0.08);
+}
+
+.header-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+button {
+  padding:10px 18px;
+  border:none;
+  border-radius:6px;
+  color:#fff;
+  cursor:pointer;
+}
+
+.add-btn {background:#16a34a;}
+.refresh-btn {background:#0891b2;}
+
+.table-box {
+  margin-top:20px;
+}
+
+table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+th {
+  background:#111827;
+  color:#fff;
+  padding:10px;
+}
+
+td {
+  padding:10px;
+  border-bottom:1px solid #eee;
+}
+
+tr:nth-child(even){
+  background:#f9fafb;
+}
+
+.action-btn {
+  padding:5px 10px;
+  font-size:12px;
+}
+
+.edit-row-btn {background:#3b82f6;}
+.delete-row-btn {background:#ef4444;}
+
+.popup-overlay {
+  display: none;
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background: rgba(0,0,0,0.5);
+
+  justify-content: center;
+  align-items: center;
+
+  z-index: 9999;
+}
+
+.popup-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+.popup-box::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+.popup-box {
+  background:#fff;
+  padding:25px;
+  border-radius:10px;
+  width:500px;
+
+  max-height: 90vh;     
+  overflow-y: auto;    
+}
+
+input,select {
+  width:100%;
+  margin-bottom:10px;
+  padding:8px;
+}
+/* FORCE BUTTON STYLING */
+.popup-box button {
+  background-color: #4f46e5 !important;
+  color: #fff !important;
+  border: none !important;
+  padding: 10px 14px !important;
+  margin: 6px 4px !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+}
+
+/* INDIVIDUAL COLORS */
+.popup-box button:nth-of-type(1) {
+  background-color: #16a34a !important; /* Add */
+}
+
+.popup-box button:nth-of-type(2) {
+  background-color: #2563eb !important; /* Update */
+}
+
+.popup-box button:nth-of-type(3) {
+  background-color: #dc2626 !important; /* Delete */
+}
+
+.popup-box button:nth-of-type(4) {
+  background-color: #6b7280 !important; /* Close */
+}
+
+/* HOVER EFFECT */
+.popup-box button:hover {
+  opacity: 0.85 !important;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">📚 Book Management</div>
+
+<div class="wrapper">
+  <div class="header-row">
+    <h2>Book Report</h2>
+    <div>
+      <button class="add-btn" onclick="openAddPopup()">Add</button>
+      <button class="refresh-btn" onclick="fetchBooks()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Name</th>
+          <th>Author</th>
+          <th>Genre</th>
+          <th>Price</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bookTableBody">
+        <tr><td colspan="5">No data</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="popupOverlay" class="popup-overlay">
+  <div class="popup-box">
+    <h3 id="popupTitle">Add Book</h3>
+
+    <input id="bookId" placeholder="Book ID">
+    <input id="bookName" placeholder="Book Name">
+    <input id="author" placeholder="Author">
+    <input id="publisher" placeholder="Publisher">
+    <select id="genre">
+  <option value="">--Select Genre--</option>
+  <option>Tech</option>
+  <option>Fictional</option>
+  <option>Science</option>
+  <option>Literature</option>
+  <option>Historical</option>
+</select>
+    <input id="isbn" placeholder="ISBN">
+    <input id="edition" placeholder="Edition">
+    <input id="pages" placeholder="Pages">
+    <input id="price" placeholder="Price">
+    <input id="availableCopies" placeholder="Copies">
+    <input id="timesIssued" placeholder="Times Issued">
+    <label>Availability</label>
+<select id="availability">
+  <option value="">--Select--</option>
+  <option>Available</option>
+  <option>Issued</option>
+</select>
+    <input type="date" id="dateAdded">
+    <input id="rackLocation" placeholder="Rack">
+
+    <textarea id="description" placeholder="Description"></textarea>
+
+    <br>
+    <button onclick="addBook()">Add</button>
+    <button onclick="updateBook()">Update</button>
+    <button onclick="deleteBook()">Delete</button>
+    <button onclick="closePopupForm()">Close</button>
+  </div>
+</div>
+
+<script>
+let books=[];
+let selectedRecordId="";
+
+const REPORT_NAME="All_Books";
+const FORM_NAME="Books";
+
+function openAddPopup(){
+  clearForm();
+  selectedRecordId = "";
+
+  document.getElementById("popupTitle").innerText = "Add Book";
+
+  document.getElementById("popupOverlay").style.display = "flex";
+}
+
+function openEditPopup(){
+  document.getElementById("popupTitle").innerText="Edit Book";
+  document.getElementById("popupOverlay").style.display="flex";
+}
+
+function closePopupForm(){
+  document.getElementById("popupOverlay").style.display="none";
+}
+
+function getBookFormData(){
+  return{
+    bookId:bookId.value.trim(),
+    bookName:bookName.value.trim(),
+    author:author.value.trim(),
+    publisher:publisher.value.trim(),
+    genre:genre.value.trim(),
+    isbn:isbn.value.trim(),
+    edition:edition.value.trim(),
+    pages:pages.value,
+    price:price.value,
+    availableCopies:availableCopies.value,
+    timesIssued:timesIssued.value,
+    availability: availability.value,
+    dateAdded:dateAdded.value, 
+    description:description.value.trim(),
+    rackLocation:rackLocation.value.trim()
+  };
+}
+
+function validateBook(book){
+  if(!book.bookId || !book.bookName){
+    alert("Book ID and Name are required");
+    return false;
+  }
+
+  if(!book.genre){
+    alert("Select Genre");
+    return false;
+  }
+
+  if(!book.dateAdded){
+    alert("Select Date");
+    return false;
+  }
+
+  return true;
+}
+
+function creatorPayload(book){
+  return{
+    data:{
+      Book_ID: book.bookId ? Number(book.bookId) : null,
+      Book_Name1: book.bookName || "",
+      Author: book.author || "",
+      Publisher: book.publisher || "",
+      Genre: book.genre || "",
+      ISBN_Number: book.isbn || "",
+      Edition: book.edition || "",
+      Pages: book.pages ? Number(book.pages) : null,
+      Price: book.price ? Number(book.price) : null,
+      Copies_Available: book.availableCopies ? Number(book.availableCopies) : null,
+      Times_Issued: book.timesIssued ? Number(book.timesIssued) : null,
+      Availability: book.availability,
+      Date_Added: formatDateTime(book.dateAdded),
+      Description: book.description || null,
+      Rack_Location: book.rackLocation || "",
+    }
+  };
+}
+function formatDate(dateStr){
+  if(!dateStr) return null;
+
+  const date = new Date(dateStr);
+
+  const day = String(date.getDate()).padStart(2,'0');
+  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const month = monthNames[date.getMonth()];
+  const year = date.getFullYear();
+
+  return `${day}-${month}-${year}`;
+}
+function formatDateTime(dateStr){
+  if(!dateStr) return null;
+
+  const date = new Date(dateStr);
+
+  const day = String(date.getDate()).padStart(2,'0');
+  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const month = monthNames[date.getMonth()];
+  const year = date.getFullYear();
+
+  return `${day}-${month}-${year} 00:00:00`;
+}
+function formatToInputDate(dateStr){
+  if(!dateStr) return "";
+
+  const date = new Date(dateStr);
+  if(isNaN(date)) return "";
+
+  return date.toISOString().split("T")[0];
+}
+function valueOf(field){
+  if(field == null) return "";
+
+  if(typeof field === "object"){
+    return field.display_value ?? field.value ?? "";
+  }
+
+  return field;
+}
+
+function normalizeRecord(r){
+  return{
+    recordId:valueOf(r.ID),
+
+    bookId:valueOf(r.Book_ID),
+    bookName:valueOf(r.Book_Name1),
+    author:valueOf(r.Author),
+    publisher:valueOf(r.Publisher),
+
+    genre:valueOf(r.Genre),
+    isbn:valueOf(r.ISBN_Number),
+    edition:valueOf(r.Edition),
+
+    pages:valueOf(r.Pages),
+    price:valueOf(r.Price),
+
+    availableCopies:valueOf(r.Copies_Available),
+    timesIssued:valueOf(r.Times_Issued),
+
+    availability:valueOf(r.Availability),
+    dateAdded:valueOf(r.Date_Added),
+
+    description:valueOf(r.Description),
+    rackLocation:valueOf(r.Rack_Location),
+  };
+}
+
+function renderTable(){
+  let html="";
+  books.forEach(b=>{
+    html+=`
+    <tr>
+      <td>${b.bookName}</td>
+      <td>${b.author}</td>
+      <td>${b.genre}</td>
+      <td>₹ ${b.price || 0}</td>
+      <td>
+        <button class="edit-row-btn" onclick="editBook('${b.recordId}')">Edit</button>
+        <button class="delete-row-btn" onclick="deleteBookById('${b.recordId}')">Delete</button>
+      </td>
+    </tr>`;
+  });
+  bookTableBody.innerHTML=html || `<tr><td colspan="5">No data</td></tr>`;
+}
+
+function fetchBooks(){
+  ZOHO.CREATOR.DATA.getRecords({
+    report_name:REPORT_NAME
+  }).then(res=>{
+    books=res.data.map(normalizeRecord);
+    renderTable();
+  });
+}
+
+function addBook(){
+  const book = getBookFormData();
+
+  console.log("FORM DATA:", book);
+
+  if(!validateBook(book)) return;
+
+  const exists = books.some(b => String(b.bookId) === String(book.bookId));
+  if(exists){
+    alert("Book ID already exists");
+    return;
+  }
+
+  const payload = creatorPayload(book);
+  console.log("PAYLOAD:", payload);
+
+  ZOHO.CREATOR.DATA.addRecords({
+    form_name: FORM_NAME,
+    payload: payload
+  })
+
+  .then(res=>{
+  console.log("FULL RESPONSE:", JSON.stringify(res, null, 2));
+
+  if(res && res.code === 3000){
+    alert("Added successfully");
+    closePopupForm();
+    fetchBooks();
+  } else {
+    alert(res?.error?.message || "Add failed");
+  }
+})
+}
+function updateBook(){
+  if(!selectedRecordId){
+    alert("Select a record first");
+    return;
+  }
+
+  const book=getBookFormData();
+  if(!validateBook(book)) return;
+
+  ZOHO.CREATOR.DATA.updateRecordById({
+    report_name:REPORT_NAME,
+    id:selectedRecordId,
+    payload:creatorPayload(book)
+  }).then(function(res){
+
+  console.log("UPDATE RESPONSE:", res);
+
+  if(res.code === 3000){
+    alert("Book Updated Successfully");  
+    fetchBooks();
+    closePopup();
+  }else{
+    alert("Update Failed");
+  }
+
+});
+}
+
+function deleteBook(){
+  if(!selectedRecordId) return;
+
+  ZOHO.CREATOR.DATA.deleteRecordById({
+    report_name:REPORT_NAME,
+    id:selectedRecordId
+  }).then(function(res){
+
+  console.log("DELETE RESPONSE:", res);
+
+  if(res.code === 3000){
+    alert("Book Deleted Successfully");   
+    fetchBooks();
+  }else{
+    alert("Delete Failed");
+  }
+
+});
+}
+
+function deleteBookById(id){
+  if(!confirm("Delete this book?")) return;
+  selectedRecordId=id;
+  deleteBook();
+}
+
+function editBook(id){
+  const b = books.find(x => String(x.recordId) === String(id));
+  if(!b) return;
+
+  selectedRecordId = id;
+
+  bookId.value = b.bookId || "";
+  bookName.value = b.bookName || "";
+  author.value = b.author || "";
+  publisher.value = b.publisher || "";
+  genre.value = b.genre || "";
+  isbn.value = b.isbn || "";
+  edition.value = b.edition || "";
+  pages.value = b.pages || "";
+  price.value = b.price || "";
+  availableCopies.value = b.availableCopies || "";
+  timesIssued.value = b.timesIssued || "";
+  availability.value = b.availability || "";
+  dateAdded.value = formatToInputDate(b.dateAdded);
+  description.value = b.description || "";
+  rackLocation.value = b.rackLocation || "";
+
+  openEditPopup();
+}
+
+function clearForm(){
+  selectedRecordId = "";
+
+  document.querySelectorAll("input, textarea").forEach(i => i.value = "");
+
+  document.querySelectorAll("select").forEach(s => {
+    s.selectedIndex = 0;
+  });
+
+  // explicitly reset date fields
+  dateAdded.value = "";
+}
+window.onload = function () {
+  fetchBooks();
+};
+</script>
+
+</body>
+</html>
